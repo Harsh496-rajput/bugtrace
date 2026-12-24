@@ -7,6 +7,7 @@ export function redact(value,max=2000){
  return String(value??'').slice(0,max*2)
  .replace(/(bearer\s+)[\w.\-~+/=]+/gi,'$1[REDACTED]')
  .replace(/\b(?:sk|pk|bt)_[A-Za-z0-9_-]{12,}\b/g,'[REDACTED]')
+ .replace(/\b(?:sk-(?:or-v1-|proj-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{25,}|github_pat_[A-Za-z0-9_]{30,}|AIza[A-Za-z0-9_-]{35}|re_[A-Za-z0-9_-]{20,})\b/g,'[REDACTED]')
  .replace(/((?:password|passwd|secret|authorization|api[_-]?key|access[_-]?token|refresh[_-]?token)\s*[:=]\s*)[^\s,;]+/gi,'$1[REDACTED]')
  .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,'[EMAIL]')
  .replace(/(https?:\/\/[^\s?#]+)[?#][^\s]*/gi,'$1')

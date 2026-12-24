@@ -5,7 +5,7 @@
   "type": "module",
   "engines": {"node": ">=20.19"},
   "scripts": {
-    "dev": "concurrently -k -n api,web \"node --env-file-if-exists=.env server/index.mjs\" \"next dev\"",
+    "dev": "concurrently -k -n api,web \"node --env-file-if-exists=.env server/index.mjs\" \"next dev --hostname 127.0.0.1\"",
     "dev:api": "node --env-file-if-exists=.env server/index.mjs",
     "build": "next build",
     "start": "next start",

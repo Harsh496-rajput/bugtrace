@@ -16,7 +16,7 @@ cp .env.example .env
 npm run dev
 ```
 
-On Windows PowerShell use `Copy-Item .env.example .env`. Open http://localhost:3000, select **Open local workspace**, create an application, copy the write-only key, and click **Send test error**. Open Issues to inspect the stack trace, resolve it, and send a second error to observe a regression. The data persists in `data/demo.json`. Demo mode is loopback-only and is disabled in production.
+On Windows PowerShell use `Copy-Item .env.example .env`. Open http://localhost:3000, select **Open local workspace**, create an application, copy the write-only key, and click **Send test error**. Open Issues to inspect the stack trace, resolve it, and send a second error to observe a regression. The data persists in `data/demo.json`. The documented local demo binds both the web UI and API to loopback. Demo mode is disabled in production. Never expose the local demo through a public tunnel or reverse proxy.
 
 ## Features
 
@@ -149,7 +149,9 @@ npm run typecheck
 npm run build
 ```
 
-The API integration test starts an actual Express service, checks unauthenticated access, creates an application, sends captured errors using its key, observes the WebSocket update, verifies issue grouping, persists a resolution/note, and verifies regression detection.
+The API integration test starts an actual Express service, checks unauthenticated access, creates an application, sends synthetic errors using its key, observes a WebSocket update, verifies issue grouping, persists a resolution/note, and verifies regression detection. Unit tests also verify local file persistence and best-effort redaction. A local Chromium smoke test verified application creation, duplicate event grouping, resolution, regression reopening, alerts and retained state after reload using a synthetic example.
+
+Production Supabase sign-in, PostgreSQL, Redis, OpenRouter suggestions, Resend email delivery and public hosting have **not** been end-to-end verified here; they are optional/configuration-dependent integrations, not a claim of production readiness.
 
 ## Design decisions and limits
 
