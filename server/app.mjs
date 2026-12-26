@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import {rateLimit} from 'express-rate-limit';
 import {createServer} from 'node:http';
 import {Server} from 'socket.io';
 import pg from 'pg';
@@ -9,17 +9,21 @@ import {createClient} from 'redis';
 import {fileURLToPath} from 'node:url';
 import {hash,addProject,ingest,updateIssue,publicState,InputError,redact} from './core.mjs';
 import {FileStore,PostgresStore} from './store.mjs';
+import {neonIdentity} from './neon-identity.mjs';
 
 export async function createBackend({realtime=true}={}) {
 const demo=process.env.DEMO_MODE==='true' && process.env.NODE_ENV!=='production';
 const origin=process.env.WEB_ORIGIN||'http://localhost:3000';
 const supabase=process.env.SUPABASE_URL?.replace(/\/$/,'');
 const anon=process.env.SUPABASE_ANON_KEY;
-if(!demo&&(!process.env.DATABASE_URL||!supabase||!anon))throw Error('Production requires DATABASE_URL, SUPABASE_URL and SUPABASE_ANON_KEY. For local demo, set DEMO_MODE=true.');
-const pool=process.env.DATABASE_URL?new pg.Pool({connectionString:process.env.DATABASE_URL}):null;
+const neon=process.env.NEON_AUTH_BASE_URL;
+const verifyNeon=neon?neonIdentity(neon):null;
+if(!demo&&(!process.env.DATABASE_URL||(!neon&&(!supabase||!anon))))throw Error('Production requires DATABASE_URL and Neon or Supabase authentication settings. For local demo, set DEMO_MODE=true.');
+const pool=process.env.DATABASE_URL?new pg.Pool({connectionString:process.env.DATABASE_URL,max:5,idleTimeoutMillis:5000,connectionTimeoutMillis:10000}):null;
 const store=pool?new PostgresStore(pool):new FileStore(process.env.DATA_FILE||'data/demo.json');
 const app=express(),server=realtime?createServer(app):null,io=server?new Server(server,{cors:{origin,methods:['GET','POST']}}):null;
 app.disable('x-powered-by');
+if(process.env.VERCEL)app.set('trust proxy',1);
 app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'}}));
 app.use(express.json({limit:'32kb'}));
 const dashboardCors=cors({origin});
@@ -31,6 +35,7 @@ app.use('/ingest',ingestCors,rateLimit({windowMs:60_000,limit:120,standardHeader
 const demoToken='local-demo-only';
 async function identity(token){
  if(demo&&token===demoToken)return {id:'local-demo',email:'Demo developer'};
+ if(verifyNeon)return verifyNeon(token);
  if(!token||!supabase)return null;
  try{const r=await fetch(supabase+'/auth/v1/user',{headers:{apikey:anon,Authorization:'Bearer '+token},signal:AbortSignal.timeout(5000)});if(!r.ok)return null;const u=await r.json();return u.id?{id:u.id,email:u.email||'Developer'}:null}catch{return null}
 }
@@ -47,7 +52,7 @@ async function keyLimit(k){const bucket='bt:limit:'+k+':'+Math.floor(Date.now()/
  let item=localLimits.get(bucket);if(!item)item={count:0,exp:now+70000};item.count++;localLimits.set(bucket,item);return item.count<=100;
 }
 app.get('/health',(_q,r)=>r.json({status:'ok',demo}));
-app.get('/api/config',(_q,r)=>r.json({demo,supabaseUrl:supabase||null,supabaseAnonKey:anon||null,apiBase:process.env.PUBLIC_API_BASE||(realtime?'http://localhost:4000':'/backend'),realtime,aiEnabled:!!(process.env.OPENROUTER_API_KEY&&process.env.OPENROUTER_MODEL),emailEnabled:!!process.env.RESEND_API_KEY}));
+app.get('/api/config',(_q,r)=>r.json({demo,authProvider:neon?'neon':'supabase',supabaseUrl:supabase||null,supabaseAnonKey:anon||null,apiBase:process.env.PUBLIC_API_BASE||(realtime?'http://localhost:4000':'/backend'),realtime,aiEnabled:!!(process.env.OPENROUTER_API_KEY&&process.env.OPENROUTER_MODEL),emailEnabled:!!process.env.RESEND_API_KEY}));
 app.get('/sdk.js',(_q,r)=>r.type('application/javascript').sendFile(fileURLToPath(new URL('../public/sdk/bugtrace.js',import.meta.url))));
 app.get('/api/state',auth,async(q,r)=>r.json(publicState(await store.get(q.user.id))));
 app.post('/api/projects',auth,async(q,r)=>{const out=await store.mutate(q.user.id,s=>addProject(s,q.body.name,q.body.environment));notify(q.user.id);r.status(201).json(out)});
