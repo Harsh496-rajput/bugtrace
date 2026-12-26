@@ -124,7 +124,9 @@ curl -X POST http://localhost:4000/ingest \
 5. Optional: configure `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` for AI suggestions. Suggestions send the sanitized error/stack to the external service only when requested. Optional email: `RESEND_API_KEY`, `ALERT_FROM` (verified sender), `ALERT_TO` (operator-controlled recipient).
 6. Docker Compose: supply `POSTGRES_PASSWORD` and Supabase settings in the ignored `.env`, then `docker compose up --build`. Docker Compose config is intended for local production-like testing; configure TLS and secrets for public deployment.
 
-**Hosting:** Vercel can host the Next.js frontend; use a separate long-running Node service for Express/Socket.IO. Do not deploy the demo API publicly. The free tier and external provider setup are your responsibility.
+**Hosting on Vercel:** The Next.js deployment now includes the Express API through `/backend/*`; a separate API host is optional. Set `DATABASE_URL` (a pooled PostgreSQL connection), `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `WEB_ORIGIN` in the project's environment variables, apply `db/schema.sql`, and redeploy. Leave `API_BASE` unset to use the bundled backend. Set `PUBLIC_API_BASE=https://your-domain/backend` if you need an explicit SDK endpoint. Production never enables demo access.
+
+The bundled backend refreshes dashboard data every 12 seconds. For a separately hosted Express/Socket.IO server, set `API_BASE` and `PUBLIC_API_BASE` to that server; the existing live socket updates remain available. The database connection string stays server-only. Optional Redis, AI, and email settings are not required to sign in or capture errors.
 
 ## API reference
 
