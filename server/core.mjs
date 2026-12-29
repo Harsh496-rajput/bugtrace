@@ -38,7 +38,7 @@ export function ingest(s,projectId,data,now=new Date()){
  let issue=s.issues.find(i=>i.projectId===projectId&&i.fingerprint===input.fingerprint);
  const isNew=!issue,regression=issue?.status==='resolved';
  if(!issue){
-  if(s.issues.length>=2000){const oldest=s.issues.findIndex(i=>i.status==='resolved');if(oldest<0)throw new InputError('Issue capacity reached; resolve old issues'); const [removed]=s.issues.splice(oldest,1);s.events=s.events.filter(e=>e.issueId!==removed.id)}
+  if(s.issues.length>=2000){const oldest=s.issues.findLastIndex(i=>i.status==='resolved');if(oldest<0)throw new InputError('Issue capacity reached; resolve old issues'); const [removed]=s.issues.splice(oldest,1);s.events=s.events.filter(e=>e.issueId!==removed.id)}
   issue={id:randomUUID(),projectId,fingerprint:input.fingerprint,title:input.message,type:input.type,severity:input.severity,status:'open',count:0,users:[],affectedUsers:0,firstSeen:t,lastSeen:t,environment:input.environment,version:input.version,stack:input.stack,assignee:'',notes:[]};s.issues.unshift(issue);
  }
  issue.count++;issue.lastSeen=t;issue.status=regression?'open':issue.status;issue.stack=input.stack||issue.stack;issue.environment=input.environment;issue.version=input.version;
